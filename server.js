@@ -101,17 +101,23 @@ function handle(c, m) {
     case 'start':
       if (!l || l.hostId !== c.id || l.state !== 'waiting') break;
       if (l.players.length < 2) { c.conn.send({ t: 'error', msg: 'NEED AT LEAST 2 PLAYERS.' }); break; }
-      l.state = 'playing'; l.alive = new Set(l.players); l.lastWinner = null;
+      l.state = 'playing'; l.alive = new Set(l.players); l.lastWinner = null; l.loot = new Map();
       toLobby(l, { t: 'start', seed: (Math.random() * 1e9) | 0, order: l.players.slice(), host: l.hostId, names: Object.fromEntries(l.players.map(id => [id, clients.get(id).name])) });
       pushLobby(l); break;
     // ----- in-game relays -----
     case 'st': if (l && l.state === 'playing') toLobby(l, { t: 'st', id: c.id, x: +m.x, y: +m.y, a: +m.a, m: m.m ? 1 : 0, s: m.s | 0 }, c.id); break;
     case 'rtc': {   // voice chat setup, passed straight to one other player in the same lobby
       const to = clients.get(String(m.to)); if (l && to && to.lobby === l.id && to !== c) to.conn.send({ t: 'rtc', from: c.id, d: m.d }); break; }
+    case 'take':   // someone touched an ammo box: only the first one gets it
+      if (l && l.state === 'playing' && l.alive.has(c.id) && l.loot && l.loot.has(m.i)) { const n = l.loot.get(m.i); l.loot.delete(m.i); toLobby(l, { t: 'took', i: m.i, id: c.id, n }); }
+      break;
     case 'dec': if (l && l.state === 'playing' && l.hostId === c.id) toLobby(l, { t: 'dec', d: m.d }, c.id); break;
     case 'shot': if (l && l.state === 'playing') toLobby(l, { t: 'shot', id: c.id, x: +m.x, y: +m.y, hit: m.hit || null, decoy: m.decoy | 0 }, c.id); break;
     case 'died':
-      if (l && l.state === 'playing' && l.alive.has(c.id)) { l.alive.delete(c.id); toLobby(l, { t: 'died', id: c.id, by: m.by || null, name: c.name }); checkOver(l); }
+      if (l && l.state === 'playing' && l.alive.has(c.id)) { l.alive.delete(c.id);
+        const n = Math.max(1, Math.min(20, m.ammo | 0)), x = +m.x, y = +m.y, drop = isFinite(x) && isFinite(y);
+        if (drop) l.loot.set(c.id, n);   // the body drops an ammo box: first player to reach it gets it
+        toLobby(l, { t: 'died', id: c.id, by: m.by || null, name: c.name, n: drop ? n : 0, x: drop ? x : null, y: drop ? y : null }); checkOver(l); }
       break;
   }
 }
