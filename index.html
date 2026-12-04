@@ -25,6 +25,7 @@ body:not(.touch) #fire,body:not(.touch) #tlabel{display:none!important}
 #knobBase,#knob{position:fixed;border-radius:50%;pointer-events:none;display:none;transform:translate(-50%,-50%)}
 #knobBase{width:110px;height:110px;border:2px solid rgba(255,160,120,.35);background:rgba(60,10,4,.25)}
 #knob{width:48px;height:48px;background:rgba(255,120,80,.45);border:2px solid rgba(255,200,160,.6)}
+#rld{position:fixed;right:calc(30px + env(safe-area-inset-right));bottom:calc(134px + env(safe-area-inset-bottom));width:76px;height:40px;border-radius:10px;background:rgba(40,30,20,.6);border:3px solid rgba(220,180,110,.7);color:#f0dcb0;font:bold 13px "Courier New",monospace;display:none;align-items:center;justify-content:center;letter-spacing:1px}
 #fire{position:fixed;right:calc(22px + env(safe-area-inset-right));bottom:calc(26px + env(safe-area-inset-bottom));width:92px;height:92px;border-radius:50%;background:rgba(140,20,8,.55);border:3px solid rgba(255,140,90,.7);color:#ffd8c0;font:bold 16px "Courier New",monospace;display:flex;align-items:center;justify-content:center;letter-spacing:1px}
 #fire:active{background:rgba(255,80,30,.7)}
 #menu .btns{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%}
@@ -44,7 +45,7 @@ body:not(.touch) #homeBtn{display:none!important}
   <div class="btns" id="diffBtns" style="display:none"><button data-d="0">STEADY HANDS</button><button data-d="1">TWO SHELLS</button><button data-d="2">NO SECOND CHANCES</button><button id="bBack">BACK</button></div>
   <div class="hint" id="ctl"></div>
 </div></div></div>
-<div id="tut"></div><input id="tin" maxlength="16" autocomplete="off" autocapitalize="characters" spellcheck="false" style="position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;border:0;padding:0;font-size:16px;z-index:-1"><div id="touch"><div id="homeBtn">MENU</div><div id="fire">FIRE</div><div id="tlabel">drag left: move &middot; drag right: look</div></div>
+<div id="tut"></div><input id="tin" maxlength="16" autocomplete="off" autocapitalize="characters" spellcheck="false" style="position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;border:0;padding:0;font-size:16px;z-index:-1"><div id="touch"><div id="homeBtn">MENU</div><div id="rld">RELOAD</div><div id="fire">FIRE</div><div id="tlabel">drag left: move &middot; drag right: look</div></div>
 <div id="knobBase"></div><div id="knob"></div>
 <script>
 {
@@ -590,7 +591,7 @@ function updateGrowth(dt){
  if(G.state=='play'){const m=G.R-G.dC[(P1.y|0)*MW+(P1.x|0)];G.creepMargin=m;
   if(m<8){const n=nearestCreep();if(n&&Math.hypot(n[0]-P1.x,n[1]-P1.y)<.98){startEaten(n);return;}
    G.creepSqT-=dt;if(G.creepSqT<=0){G.creepSqT=.5+m*.3;if(n)spatial(B.squelch[Math.random()*3|0],n[0],n[1],1.1,.7+Math.random()*.4);}}}}
-function startEaten(n){if(G.mp&&G.state=='play')NET.send({t:'died',by:null});G.state='eaten';G.endT=0;G.voidX=n[0];G.voidY=n[1];G.voidA=Math.hypot(n[0]-P1.x,n[1]-P1.y)>.05?Math.atan2(n[1]-P1.y,n[0]-P1.x):P1.a;G.eatFrom={x:P1.x,y:P1.y};
+function startEaten(n){if(G.mp&&G.state=='play')NET.send({t:'died',by:null,ammo:mpAmmo(),x:P1.x,y:P1.y});G.state='eaten';G.endT=0;G.voidX=n[0];G.voidY=n[1];G.voidA=Math.hypot(n[0]-P1.x,n[1]-P1.y)>.05?Math.atan2(n[1]-P1.y,n[0]-P1.x):P1.a;G.eatFrom={x:P1.x,y:P1.y};
  play(B.squelch[1],1.4,.6,.6);setTimeout(()=>play(B.squelch[2],1.3,.5,.6),800);setTimeout(()=>play(B.drag,.9,.8,.5),1100);setTimeout(()=>play(B.groan,.5,1.4,.3),1000);}
 function updateEaten(dt){G.endT+=dt;const t=G.endT;G.shake=Math.max(G.shake||0,t<.8?.35:t<1.4?1.6:t<2.6?.8:0);
  if(t<.8)P1.a+=angDiff(G.voidA,P1.a)*Math.min(1,dt*6);
@@ -664,7 +665,7 @@ function drawWounds(){if(!G.wounded)return;const pulse=.5+.5*Math.sin(G.clock*7.
  const cw=W/64,k=H>W?2:1;ctx.fillStyle=css(P(5,3));G.smear.forEach((h,i)=>ctx.fillRect((i*cw)|0,0,Math.ceil(cw),(h*VH)|0));
  for(const d of G.drips){const x=(d.x*W)|0,L=(d.len*VH)|0;ctx.fillStyle=css(P(5,4));ctx.fillRect(x,0,d.w*k,L);ctx.fillStyle=css(P(5,8));ctx.fillRect(x,0,1,L);ctx.fillStyle=css(P(5,6));ctx.fillRect(x-(k>1?1:0),L,d.w*k+1,2*k);}}
 function fell(e){e.alive=false;e.state='dead';e.dieT=0;e.bleed=1;}
-function killPlayer(e){if(G.state!='play')return;if(G.mp)NET.send({t:'died',by:e&&e.pid||null});G.state='dead';G.endT=0;G.killer=e;G.flash=1;G.hurt=1;}
+function killPlayer(e){if(G.state!='play')return;if(G.mp)NET.send({t:'died',by:e&&e.pid||null,ammo:mpAmmo(),x:P1.x,y:P1.y});G.state='dead';G.endT=0;G.killer=e;G.flash=1;G.hurt=1;}
 function alertHunters(){for(const e of ents)if(e.alive&&e.k=='h'&&e.state!='aim'){e.state='hunt';e.target=[P1.x|0,P1.y|0];}}
 // A spare shell appears (rarely) only when you can no longer win with what you hold.
 const SPARES=[2,1,1];
@@ -678,9 +679,15 @@ function maybeSpare(){const need=ents.filter(e=>e.k=='h'&&e.alive).length;
  msg('A SHELL IS OUT THERE');}
 function updateItems(dt){for(const it of items){if(!it.alive)continue;
  it.pingT-=dt;if(it.pingT<=0){it.pingT=9+Math.random()*6;spatial(B.tink,it.x,it.y,1.6,.95+Math.random()*.1);}
+ if(it.loot){if(G.state=='play'&&!it.req&&Math.hypot(it.x-P1.x,it.y-P1.y)<.6){it.req=1;NET.send({t:'take',i:it.loot});}continue;}
  if(G.state=='play'&&Math.hypot(it.x-P1.x,it.y-P1.y)<.55){it.alive=false;G.shells=Math.min(2,G.shells+1);play(B.pump,.6,1,.3);play(B.tink,.5,1.2,.4);msg('SHELL FOUND');alertHunters();}}}
+// ---- multiplayer ammo: 2 in the gun, 5 reloads, bodies drop what they had left ----
+function reload(){if(!G.mp||G.state!='play'||G.paused||G.reloadT>0||G.pumpT>0)return;
+ if(G.shells>=2){msg('ALREADY FULL');return;}if(G.reloads<=0){play(B.dry,.5,1,.1);msg('NO RELOADS LEFT');return;}
+ G.reloads--;G.reloadT=1.25;play(B.cock,.5,1.1,.2);setTimeout(()=>play(B.tink,.6,1.1,.2),280);setTimeout(()=>play(B.tink,.6,1.2,.2),560);setTimeout(()=>play(B.pump,.6,1,.3),950);}
+const mpAmmo=()=>G.reloads+(G.shells>0?1:0);
 function fire(){
- if(G.state!='play'||G.pumpT>0||G.paused)return;
+ if(G.state!='play'||G.pumpT>0||G.paused||G.reloadT>0)return;
  if(G.shells<=0){play(B.dry,.5,1,.1);msg('EMPTY');return;}
  G.shells--;G.pumpT=1.05;G.flash=1;G.gunF=.12;G.shake=1.7;play(B.shotgun,1,1,.9);setTimeout(()=>play(B.pump,.45,1,.2),420);
  let best=null,bd=1e9;
@@ -741,6 +748,7 @@ function drawHUD(){
  const bx=Math.sin(G.bob)*6,by=Math.abs(Math.cos(G.bob))*4;
  let f=0,oy=0;if(G.gunF>0)f=1;else if(G.pumpT>0){const t=1.05-G.pumpT;if(t>.35&&t<.55)f=2;else if(t>=.55&&t<.75)f=3;}
  if(G.state=='dead')oy=Math.min(60,G.endT*90);
+ if(G.reloadT>0)oy+=Math.sin(Math.min(1,(1.25-G.reloadT)/1.25)*Math.PI)*40*RS;
  // the muzzle sits a little below-right of the crosshair, on the line that runs through it
  // widescreen: flatter angle and further out along the aim line, so it sits to the right but still points at the crosshair
  const cine=G.state=='drag'||G.state=='eaten';
@@ -760,6 +768,13 @@ function drawHUD(){
  // shells: stone tablet, bottom-left
  const tx=(6*k)|0,ty=(VH-(TABH+6)*k)|0;ctx.drawImage(TAB,tx,ty,TABW*k,TABH*k);
  for(let i=0;i<2;i++)if(i<G.shells)ctx.drawImage(SHELL,tx+(10+i*17)*k,ty+10*k,9*k,17*k);
+ if(G.mp){const n=Math.min(10,Math.max(5,G.reloads)),rx=tx+TABW*k+3*k,ry=ty+TABH*k-11*k,pw=n*5+4;
+  ctx.fillStyle='rgba(12,9,7,.62)';ctx.fillRect(rx,ry,pw*k,11*k);ctx.fillStyle='#3e362c';ctx.fillRect(rx,ry,pw*k,k);ctx.fillRect(rx,ry+10*k,pw*k,k);ctx.fillRect(rx,ry,k,11*k);ctx.fillRect(rx+(pw-1)*k,ry,k,11*k);
+  for(let i=0;i<n;i++){const x=rx+(3+i*5)*k,y=ry+2*k,full=i<G.reloads;ctx.fillStyle=full?'#c42410':'#241e18';ctx.fillRect(x,y,3*k,5*k);ctx.fillStyle=full?'#ff6a40':'#241e18';ctx.fillRect(x,y,3*k,k);ctx.fillStyle=full?'#d8a840':'#3a3228';ctx.fillRect(x,y+5*k,3*k,2*k);}
+  text(G.reloads>10?'RELOADS x'+G.reloads:'RELOADS',rx,ry-6*k,k,'#c8b48c','#6a5a48');
+  if(G.state=='play'){const bl=(G.clock*2.2|0)%2==0,py=(CY+18*k)|0;let t='';
+   if(G.reloadT>0)t='RELOADING...';else if(G.shells==0)t=G.reloads>0?(bl?(touchDev?'TAP RELOAD':'PRESS R TO RELOAD'):''):'OUT OF AMMO - FIND A BODY';
+   if(t){const sc=Math.max(2,k);text(t,(W-tw(t,sc))/2|0,py,sc,G.shells==0&&G.reloads<=0?'#ff6a50':'#ffe0a0',G.shells==0&&G.reloads<=0?'#a00c04':'#c08020');}}}
  G.micBox=null;if(G.mp)drawMic(W-20*k-4,VH-13*k-4,k,13);
  // hunters: two eye medallions, top-right (slashed when dead)
  const hs=ents.filter(e=>e.k=='h');hs.forEach((e,i)=>ctx.drawImage(MEDAL[e.alive?0:1],W-(17*(hs.length-i)+3)*k,4*k,15*k,15*k));
@@ -796,10 +811,10 @@ for(const ev of['pointerdown','keydown','touchstart'])addEventListener(ev,unlock
 applyS();
 // ================== INPUT ==================
 const keys={};let touchMove={x:0,y:0},lookDelta=0,pitchDelta=0,noLock=false;
-addEventListener('keydown',e=>{if(e.code=='KeyM'&&!G.edit&&(G.mp||NET.lobby||MP_PAGES[G.mpage]||G.mpage=='set_a')&&!e.repeat)VOICE.toggle();if(G.paused)return;keys[e.code]=true;if(e.code=='Space'||e.code=='ControlLeft'){fire();e.preventDefault();}if(e.code.startsWith('Arrow'))e.preventDefault();});
+addEventListener('keydown',e=>{if(e.code=='KeyM'&&!G.edit&&(G.mp||NET.lobby||MP_PAGES[G.mpage]||G.mpage=='set_a')&&!e.repeat)VOICE.toggle();if(G.paused)return;keys[e.code]=true;if(e.code=='KeyR'&&!e.repeat)reload();if(e.code=='Space'||e.code=='ControlLeft'){fire();e.preventDefault();}if(e.code.startsWith('Arrow'))e.preventDefault();});
 addEventListener('keyup',e=>{keys[e.code]=false;});
 // --- Mouse (PC): click to lock the mouse, click again to fire. Ignores the fake mouse clicks phones send after a tap.
-const touch=document.getElementById('touch'),kb=document.getElementById('knobBase'),kn=document.getElementById('knob'),fireBtn=document.getElementById('fire');
+const rldBtn=document.getElementById('rld'),touch=document.getElementById('touch'),kb=document.getElementById('knobBase'),kn=document.getElementById('knob'),fireBtn=document.getElementById('fire');
 let lastTouch=0;
 function lockMouse(){if(noLock||document.pointerLockElement)return;try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{if(!lockedOnce)noLock=true;});}catch(e){if(!lockedOnce)noLock=true;}}
 addEventListener('mousedown',e=>{if(G.state!='play'||G.paused||performance.now()-(G.resumeT||0)<400||e.button!==0||Date.now()-lastTouch<1000)return;
@@ -815,6 +830,7 @@ touch.addEventListener('touchstart',e=>{e.preventDefault();markTouch();
  for(const t of e.changedTouches){
   if(t.target&&t.target.closest&&t.target.closest('#homeBtn')){if(G.state=='play'||G.state=='drag')pauseGame();else goHome();return;}
   if(G.mp&&micHit(t.clientX,t.clientY)){VOICE.toggle();continue;}
+  if(t.target&&t.target.closest&&t.target.closest('#rld')){reload();continue;}
   if(t.target&&t.target.closest&&t.target.closest('#fire')){fire();fireBtn.style.background='rgba(255,80,30,.75)';continue;}
   if(t.clientX<innerWidth/2&&stickId==null){stickId=t.identifier;sx0=t.clientX;sy0=t.clientY;kb.style.display=kn.style.display='block';kb.style.left=kn.style.left=sx0+'px';kb.style.top=kn.style.top=sy0+'px';}
   else if(lookId==null){lookId=t.identifier;lx=t.clientX;ly=t.clientY;}}},{passive:false});
@@ -839,7 +855,7 @@ document.getElementById('bPlay').addEventListener('click',()=>menuPage('diff'));
 document.getElementById('bBack').addEventListener('click',()=>menuPage('home'));
 document.getElementById('bTut').addEventListener('click',e=>startTutorial(e));
 diffBtns.querySelectorAll('button[data-d]').forEach(b=>b.addEventListener('click',e=>start(+b.dataset.d,e)));
-const fresh=d=>({paused:false,mp:false,tut:null,lights:[],hp:2,wounded:false,drips:[],dripSpawn:0,smear:[],graceT:0,breathT:0,heartT:0,clock:0,state:'play',diff:d,sparesLeft:SPARES[d],shells:2,kills:0,wasted:0,time:0,pumpT:0,flash:0,gunF:0,bob:0,hurt:0,msg:'',msgT:0,look:0,lookT:0,endT:0,stepD:0,dripT:3,pressT:22,eh:.5,ptile:-1,creepMargin:99});
+const fresh=d=>({reloads:0,reloadT:0,paused:false,mp:false,tut:null,lights:[],hp:2,wounded:false,drips:[],dripSpawn:0,smear:[],graceT:0,breathT:0,heartT:0,clock:0,state:'play',diff:d,sparesLeft:SPARES[d],shells:2,kills:0,wasted:0,time:0,pumpT:0,flash:0,gunF:0,bob:0,hurt:0,msg:'',msgT:0,look:0,lookT:0,endT:0,stepD:0,dripT:3,pressT:22,eh:.5,ptile:-1,creepMargin:99});
 function beginRun(ev){
  menu.style.display='none';touch.style.display='block';
  const viaTouch=Date.now()-lastTouch<1500||(ev&&ev.pointerType&&ev.pointerType!='mouse');
@@ -1038,7 +1054,8 @@ function netMsg(m){switch(m.t){
  case 'shot':{if(!G.mp)break;const e=peer(m.id);if(e)e.fireT=.3;spatial(B.shotgun,m.x,m.y,2,1);
   if(m.decoy>=0){const d=ents.filter(q=>q.k=='d')[m.decoy];if(d&&d.alive){fell(d);spatial(B.clank,d.x,d.y,1.4);}}
   if(m.hit&&m.hit==NET.id&&e)hitPlayer(e);break;}
- case 'died':{const e=peer(m.id);if(e&&e.alive){if(e.down>.9){e.alive=false;e.state='dead';e.dieT=9;}else fell(e);spatial(B.groan,e.x,e.y,1.4);}
+ case 'took':{const it=items.find(q=>q.loot==m.i);if(it)it.alive=false;if(m.id==NET.id&&G.mp){G.reloads+=m.n;play(B.pump,.6,1,.3);play(B.tink,.6,1.3,.3);msg('+'+m.n+' RELOAD'+(m.n==1?'':'S'));}break;}
+ case 'died':{if(G.mp&&m.id!=NET.id&&m.n>0&&m.x!=null)items.push({k:'i',x:m.x,y:m.y,face:0,alive:true,pingT:1.5,loot:m.id,n:m.n});const e=peer(m.id);if(e&&e.alive){if(e.down>.9){e.alive=false;e.state='dead';e.dieT=9;}else fell(e);spatial(B.groan,e.x,e.y,1.4);}
   if(G.mp&&m.id!=NET.id&&G.state!='menu')msg(m.by==NET.id?'YOU GOT '+m.name:m.name+' IS DOWN');if(m.by==NET.id)G.kills++;break;}
  case 'peerLeft':{const e=peer(m.id);if(e)e.alive=false;break;}
  case 'over':if(G.mp&&m.winner==NET.id&&(G.state=='play'||G.state=='drag')){G.state='win';G.endT=0;msg('LAST ONE STANDING');}break;}}
@@ -1056,7 +1073,7 @@ function startMP(m){if(!AC)initAudio();if(AC.state=='suspended')AC.resume();
  const me=Math.max(0,m.order.indexOf(NET.id)),sp=spots[me];let a=0;for(const[dx,dy]of DIRS)if(!map[(sp[1]+dy)*MW+sp[0]+dx]){a=Math.atan2(dy,dx);break;}
  P1={x:sp[0]+.5,y:sp[1]+.5,a,pitch:0};
  m.order.forEach((id,i)=>{if(id==NET.id)return;const q=spots[i];ents.push({k:'h',ctrl:'remote',pid:id,name:(m.names&&m.names[id])||'PLAYER',x:q[0]+.5,y:q[1]+.5,nx:q[0]+.5,ny:q[1]+.5,tx:q[0],ty:q[1],px:q[0],py:q[1],face:0,alive:true,state:'wander',speed:1,stepT:.3,animT:0,aimT:0,lostT:0,stareT:0,target:null,fireT:0});});
- Object.assign(G,fresh(1),{mp:true,sparesLeft:1,netT:0,decT:0,lx:P1.x,ly:P1.y});G.title='';
+ Object.assign(G,fresh(1),{mp:true,sparesLeft:0,reloads:5,reloadT:0,netT:0,decT:0,lx:P1.x,ly:P1.y});rldBtn.style.display=touchDev?'flex':'none';G.title='';
  initGrowth();dfield=bfs(P1.x|0,P1.y|0);tutBox.style.display='none';beginRun(null);msg(touchDev?'LAST ONE ALIVE WINS':'CLICK TO LOOK - LAST ONE ALIVE WINS');}
 function mpTick(dt){G.netT-=dt;
  if(G.netT<=0){G.netT=.066;const mv=Math.hypot(P1.x-G.lx,P1.y-G.ly)>.004;G.lx=P1.x;G.ly=P1.y;NET.send({t:'st',x:+P1.x.toFixed(3),y:+P1.y.toFixed(3),a:+P1.a.toFixed(3),m:mv?1:0,s:G.state=='drag'?1:0});}
@@ -1091,7 +1108,7 @@ addEventListener('keydown',e=>{if((G.state!='menu'&&!G.paused)||G.edit)return;co
  else if(e.code=='ArrowUp'||e.code=='KeyW'){G.msel=(G.msel+n-1)%n;e.preventDefault();}
  else if(e.code=='Enter'||e.code=='Space'){e.preventDefault();if(!AC)initAudio();G.hitSide=1;its[G.msel].act(e);}
  else if(e.code=='Escape'){e._menu=1;e.preventDefault();if(G.mpage=='pause'){resumeGame();return;}if(G.mpage=='set'){setBack();return;}const bk={diff:'home',mp:'home',create:'mp',code:'mp',set_a:'set',set_g:'set',set_c:'set'}[G.mpage];if(bk){G.mpage=bk;G.msel=0;}else if(G.paused)resumeGame();}});
-function goHome(){if(G.state=='menu')return;G.paused=false;if(G.mp&&G.state!='dead')NET.send({t:'died',by:null});G.tut=null;tutBox.style.display='none';genLevel();showMenu('');G.state='menu';}
+function goHome(){if(G.state=='menu')return;G.paused=false;if(G.mp&&G.state!='dead')NET.send({t:'died',by:null,ammo:mpAmmo(),x:P1.x,y:P1.y});G.tut=null;tutBox.style.display='none';genLevel();showMenu('');G.state='menu';}
 addEventListener('keydown',e=>{if(e.code!='Escape'||G.state=='menu'||e._menu)return;e.preventDefault();if(G.state=='play'||G.state=='drag')pauseGame();else goHome();});
 // with the mouse locked, the browser swallows Esc and just releases the lock: treat that as Esc too
 document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement){lockedOnce=true;return;}
@@ -1135,7 +1152,7 @@ function start(d,ev){
  genLevel();Object.assign(G,fresh(d));
  initGrowth();tutBox.style.display='none';beginRun(ev);
 }
-function showMenu(title){G.title=title;G.mpage=G.mp&&NET.lobby?'lobby':'home';G.mp=false;G.msel=0;G.edit=null;menu.style.display='none';cv.style.cursor='default';touch.style.display='none';kb.style.display=kn.style.display='none';stickId=lookId=null;touchMove={x:0,y:0};
+function showMenu(title){rldBtn.style.display='none';G.title=title;G.mpage=G.mp&&NET.lobby?'lobby':'home';G.mp=false;G.msel=0;G.edit=null;menu.style.display='none';cv.style.cursor='default';touch.style.display='none';kb.style.display=kn.style.display='none';stickId=lookId=null;touchMove={x:0,y:0};
  if(document.pointerLockElement)document.exitPointerLock();
  menuPage('home');tutBox.style.display='none';if(G.mpage=='lobby'){}hint.textContent=title==''?HOME_HINT:title=='WIN'?`Both hunters down in ${G.time|0}s with ${G.wasted} shell${G.wasted==1?'':'s'} wasted. Go again?`:title=='EATEN'?'The Growth swallowed you. Keep moving toward the centre. Go again?':'Shot dead in the vines. Go again?';}
 let rz=0;const fit=()=>{clearTimeout(rz);setRes();rz=setTimeout(()=>{setRes();setTimeout(setRes,300);setTimeout(setRes,800);},80);};
@@ -1154,11 +1171,12 @@ function tick(now){const dt=Math.min(.05,(now-last)/1000);last=now;
   ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(0,0,W,H);
   drawMenu();
   return;}
+ if(G.reloadT>0){G.reloadT-=dt;if(G.reloadT<=0){G.reloadT=0;G.shells=2;msg('RELOADED');}}
  G.time+=G.state=='play'?dt:0;G.flash=Math.max(0,G.flash-dt*7);G.gunF-=dt;G.pumpT=Math.max(0,G.pumpT-dt);G.msgT-=dt;G.lookT-=dt;G.hurt=Math.max(0,G.hurt-dt*.8);
  if(G.state=='play'){
   let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+touchMove.y,s=(keys.KeyD?1:0)-(keys.KeyA?1:0)+touchMove.x;
   P1.a+=((keys.ArrowRight||keys.KeyE?1:0)-(keys.ArrowLeft||keys.KeyQ?1:0))*2.4*dt+lookDelta*CFG.look;
-  P1.pitch=Math.max(-PMAX,Math.min(PMAX,P1.pitch+pitchDelta*CFG.look*(CFG.inv?-1:1)+((keys.PageUp||keys.KeyR?1:0)-(keys.PageDown||keys.KeyF?1:0))*1.2*dt));
+  P1.pitch=Math.max(-PMAX,Math.min(PMAX,P1.pitch+pitchDelta*CFG.look*(CFG.inv?-1:1)+((keys.PageUp?1:0)-(keys.PageDown?1:0))*1.2*dt));
   const l=Math.hypot(f,s);if(l>1){f/=l;s/=l;}
   const ca=Math.cos(P1.a),sa=Math.sin(P1.a),sp=2.5*dt*(G.wounded?.7:1),vx=(ca*f-sa*s)*sp,vy=(sa*f+ca*s)*sp,r=.22;
   const ok=(x,y)=>!solidAt(x-r,y-r)&&!solidAt(x+r,y-r)&&!solidAt(x-r,y+r)&&!solidAt(x+r,y+r);
