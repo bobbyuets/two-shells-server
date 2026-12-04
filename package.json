@@ -1,0 +1,9 @@
+{
+  "name": "two-shells-server",
+  "version": "1.0.0",
+  "description": "Lobby + multiplayer server for Two Shells. Also serves the game itself.",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" },
+  "license": "UNLICENSED"
+}
